@@ -117,12 +117,12 @@
   "added": "2026-12-27",
   "view": {
     "at": [
-      6.3491,
-      2.40745
+      6.349,
+      2.40755
     ],
-    "facing": 197,
-    "distance": 420,
-    "rise": 0.2
+    "facing": 200,
+    "distance": 260,
+    "rise": 0.22
   },
   "walk": {
     "at": [
@@ -133,11 +133,65 @@
     "rise": -0.12
   },
   "landmarks": [
-    {"id":"n10769040405","name":"Amazon Monument","wikidata":"Q112032217","names":{"fr":"Monument Amazone","de":"Monument Amazone","fi":"Amatsonin muistomerkki"}},
-    {"id":"w443576927","name":"Cotonou Cathedral","names":{"es":"Catedral de Nuestra Señora de la Misericordia de Cotonú","fr":"Cathédrale Notre-Dame-de-Miséricorde de Cotonou","it":"Cattedrale di Nostra Signora della Misericordia","ru":"Собор Божией Матери Милосердия","fi":"Cotonoun katedraali","id":"Katedral Cotonou"},"wikidata":"Q2942229"},
-    {"id":"w520665863","name":"Étoile Rouge","wikidata":"Q25384162","names":{"fr":"Place de l'Étoile-Rouge","fi":"Place de l'Étoile rouge"}},
-    {"id":"r11289109","name":"Palais des Congrès","wikidata":"Q62117208","names":{"fr":"Palais des congrès de Cotonou","de":"Kongresspalast Cotonou"}},
-    {"id":"w1301709209","name":"Stade de l'Amitié","wikidata":"Q927991","names":{"zh":"友誼體育場","es":"Stade de l'Amitié","fr":"Stade de l'Amitié","ja":"スタッド・ドゥ・ラミティエ","de":"Stade de l’Amitié","it":"Stadio dell'Amicizia","pl":"Stade de l'Amitié","ar":"ملعب الصداقة","id":"Stade de l'Amitié","tr":"Stade de l'Amitié","vi":"Sân vận động Hữu nghị"}}
+    {
+      "id": "n10769040405",
+      "name": "Amazon Monument",
+      "wikidata": "Q112032217",
+      "names": {
+        "fr": "Monument Amazone",
+        "de": "Monument Amazone",
+        "fi": "Amatsonin muistomerkki"
+      }
+    },
+    {
+      "id": "w443576927",
+      "name": "Cotonou Cathedral",
+      "names": {
+        "es": "Catedral de Nuestra Señora de la Misericordia de Cotonú",
+        "fr": "Cathédrale Notre-Dame-de-Miséricorde de Cotonou",
+        "it": "Cattedrale di Nostra Signora della Misericordia",
+        "ru": "Собор Божией Матери Милосердия",
+        "fi": "Cotonoun katedraali",
+        "id": "Katedral Cotonou"
+      },
+      "wikidata": "Q2942229"
+    },
+    {
+      "id": "w520665863",
+      "name": "Étoile Rouge",
+      "wikidata": "Q25384162",
+      "names": {
+        "fr": "Place de l'Étoile-Rouge",
+        "fi": "Place de l'Étoile rouge"
+      }
+    },
+    {
+      "id": "r11289109",
+      "name": "Palais des Congrès",
+      "wikidata": "Q62117208",
+      "names": {
+        "fr": "Palais des congrès de Cotonou",
+        "de": "Kongresspalast Cotonou"
+      }
+    },
+    {
+      "id": "w1301709209",
+      "name": "Stade de l'Amitié",
+      "wikidata": "Q927991",
+      "names": {
+        "zh": "友誼體育場",
+        "es": "Stade de l'Amitié",
+        "fr": "Stade de l'Amitié",
+        "ja": "スタッド・ドゥ・ラミティエ",
+        "de": "Stade de l’Amitié",
+        "it": "Stadio dell'Amicizia",
+        "pl": "Stade de l'Amitié",
+        "ar": "ملعب الصداقة",
+        "id": "Stade de l'Amitié",
+        "tr": "Stade de l'Amitié",
+        "vi": "Sân vận động Hữu nghị"
+      }
+    }
   ],
   "sources": [
     {

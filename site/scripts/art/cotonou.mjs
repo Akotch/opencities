@@ -64,11 +64,29 @@ function cathedral() {
   return s;
 }
 
-/** A plain figure of bronze on a plinth. It gives the monument's place, size and color, and nothing of the sculptor's design. */
+/** A plain standing figure in a long robe, with its arms at its sides. It is nobody in particular, and copies no sculptor's work. `y` is its foot and `h` its height. */
+function figure(s, m, y, h, n = 28) {
+  const oval = (w, d, t, x = 0) => Array.from({ length: n }, (_, i) => { const a = (-i / n) * 2 * PI; return [x + w * h * cos(a), y + t * h, d * h * sin(a)]; }), body = (list) => s.skin(m, list.map((r) => oval(r[1], r[2], r[0], r[3])));
+  body([[0, 0.125, 0.1], [0.02, 0.122, 0.098], [0.2, 0.104, 0.084], [0.4, 0.094, 0.076], [0.52, 0.09, 0.07], [0.6, 0.074, 0.056], [0.68, 0.084, 0.062], [0.75, 0.1, 0.064], [0.8, 0.104, 0.056], [0.825, 0.08, 0.046], [0.84, 0.036, 0.034], [0.875, 0.03, 0.03]]);
+  body([[0.865, 0.022, 0.024], [0.88, 0.04, 0.043], [0.91, 0.05, 0.054], [0.945, 0.052, 0.057], [0.975, 0.042, 0.046], [0.993, 0.022, 0.024], [1, 0.004, 0.004]]);
+  for (const f of [1, -1]) body([[0.4, 0.014, 0.016, 0.13 * f * h], [0.44, 0.02, 0.021, 0.131 * f * h], [0.55, 0.021, 0.022, 0.13 * f * h], [0.68, 0.025, 0.026, 0.121 * f * h], [0.77, 0.029, 0.03, 0.108 * f * h], [0.805, 0.024, 0.026, 0.1 * f * h], [0.815, 0.01, 0.012, 0.095 * f * h]]);
+}
+const lamp = (s, x, z, h = 7) => { s.skin("metal #565b5e", [round(0.12, 0, 8, x, z), round(0.07, h, 8, x, z)]); s.skin("lamp #f0e4c4", [round(0.14, h, 8, x, z), round(0.3, h + 0.25, 8, x, z), round(0.14, h + 0.6, 8, x, z)]); };
+
+/** The figure stands in the paved square that OpenStreetMap draws, Place de l'Amazone. It gives the monument's place, size and color, and nothing of the sculptor's design. */
 function amazon() {
-  const s = shape(), BRONZE = "metal #7d5c3b", up = (m, list, n = 12) => s.skin(m, list.map(([y, r]) => round(r, y, n)));
-  up("stone #cfc6b4", [[-0.5, 9], [0.8, 9]], 24); up("stone #bfb5a2", [[0.8, 7], [3, 6.6]], 24);
-  up(BRONZE, [[3, 5], [5, 4.2], [7, 2.9], [14, 2.6], [19, 2.1], [21, 2.4], [26, 3], [27.6, 2.6], [28.4, 1.1], [29.1, 1]]); up(BRONZE, [[29.1, 1], [30, 1.6], [31.4, 1.7], [32.5, 1.2], [33, 0.3]]);
+  const s = shape(), up = (m, list, n = 48) => s.skin(m, list.map(([y, r]) => round(r, y, n)));
+  // The square, a little lighter in its lanes, with a curb. [east, north] of the monument.
+  const west = (n) => (n > -24 ? -46.5 : -46), PAVE = ["stone #c9bca3", "stone #bcae94"];
+  for (let i = 0; i < 11; i++) { const n0 = -89 + i * 17, n1 = min(97, n0 + 17); s.box(PAVE[i % 2], 1.6, -(n0 + n1) / 2, 95.4, n1 - n0, 0, 0.12); }
+  for (const x of [west(0), 49.6]) s.box("stone #e2dccd", x, -4, 0.5, 186, 0, 0.28); for (const z of [-97, 89]) if (z > 0) s.box("stone #e2dccd", 1.6, z, 95.4, 0.5, 0, 0.28);
+  up("stone #d8cfbd", [[0.05, 17], [0.2, 17]]); up("stone #a99b82", [[0.2, 15.6], [0.24, 15.6]]);
+  // Round steps up to the plinth.
+  for (let i = 0; i < 5; i++) up(i % 2 ? "stone #c7bca8" : "stone #d6ccba", [[0.2, 10.5 - i * 0.7], [0.4 + i * 0.2, 10.5 - i * 0.7]]);
+  up("ashlar #bdb29d", [[1.1, 6.6], [1.4, 6.6], [1.5, 6.2], [2.6, 6], [2.7, 6.4], [3, 6.4]]);
+  figure(s, "metal #7a5836", 3, 30);
+  for (const x of [-36, 40]) for (let n = -75; n <= 85; n += 32) lamp(s, x, -n);
+  for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 4) * PI; s.box("lamp #f0e4c4", 13.6 * cos(a), 13.6 * sin(a), 0.6, 0.6, 0.2, 0.5); }
   return s;
 }
 
@@ -76,13 +94,20 @@ function amazon() {
 const STAR = [[-22.5, -13.6], [-4.4, -10.1], [6, -25.2], [8.2, -7.7], [26.7, -1.2], [9.3, 5.2], [10.7, 25.1], [-2.3, 11.2], [-20.3, 16.2], [-11.3, 0.1]];
 function star() {
   const s = shape(), RED = "paint #b8322c", PALE = "concrete #c25f56", ring = (k, y, tip = 0) => STAR.map(([x, n], i) => [x * k, y + (i % 2 ? 0 : tip), -n * k]);
+  // The round plaza under the trees, with two steps at its edge, and a paved path to each inner corner of the star.
+  for (const [r0, r1, h, m] of [[60, 58.6, 0.16, "stone #cfc4ae"], [58.6, 57.2, 0.32, "stone #ddd4c1"]]) s.skin(m, [round(r0, 0, 72), round(r0, h, 72), round(r1, h, 72), round(r1, 0, 72)], { cap: false });
+  s.skin("stone #c4b79d", [round(33, 0, 60), round(33, 0.1, 60)]);
+  STAR.forEach(([x, n], i) => { if (!(i % 2)) return; const d = Math.hypot(x, n), ux = x / d, uz = -n / d, w = 2.2, at = (r, f, y) => [ux * r - uz * w * f, y, uz * r + ux * w * f]; face(s, "stone #d3c8b2", [at(30, -1, 0.14), at(30, 1, 0.14), at(57.4, 1, 0.14), at(57.4, -1, 0.14)], [0, 1, 0]); for (const f of [1, -1]) lamp(s, ux * 44 - uz * 3.4 * f, uz * 44 + ux * 3.4 * f, 6); });
   s.skin(PALE, [ring(1.12, 0), ring(0.98, 0.7)]); s.skin(RED, [ring(0.95, 0.7), ring(0.95, 1.9)], { cap: false }); s.skin("concrete #cbbfae", [ring(0.94, 0.6), ring(0.94, 0.9)]);
   s.skin(RED, [ring(0.7, 4.6, 0.8), ring(0.82, 4.9, 0.9), ring(0.82, 5.9, 1.1)], { base: true });
   STAR.forEach(([x, n], i) => { for (const k of i % 2 ? [0.62] : [0.3, 0.52]) s.skin(RED, [round(0.2, 0.9, 8, x * k, -n * k), round(0.2, 5, 8, x * k, -n * k)]); });
-  s.box("plaster #e4ddd0", 0, 0, 7, 7, 0.9, 4.7);
+  // Fluted red walls: thin upright ribs along the low wall and the roof's edge.
+  STAR.forEach(([x, n], i) => { const [x2, n2] = STAR[(i + 1) % STAR.length], long = Math.hypot(x2 - x, n2 - n); for (const [k, y0, y1, step] of [[0.955, 0.75, 1.92, 1.1], [0.825, 4.95, 5.95, 1.1]]) { const c = Math.floor((long * k) / step); for (let j = 1; j < c; j++) { const t = j / c, px = (x + (x2 - x) * t) * k, pz = -(n + (n2 - n) * t) * k, tip = y0 > 3 ? (i % 2 ? t : 1 - t) : 0; s.bar("paint #9f2a25", [px, y0 + tip * 0.9, pz], [px, y1 + tip * 1.1, pz], 0.16); } } });
+  s.box("plaster #e4ddd0", 0, 0, 7, 7, 0.9, 4.7); for (const [x, z, w, d] of [[0, 3.53, 1.4, 0.06], [0, -3.53, 1.4, 0.06], [3.53, 0, 0.06, 1.4], [-3.53, 0, 0.06, 1.4]]) s.box("paint #8f2a26", x, z, w, d, 0.95, 3.2);
   const pylon = [[0.9, 3.3], [6, 2.7], [12, 2.05], [20, 1.6], [31, 1.35]]; s.skin("stone #ddd5c6", pylon.map(([y, r]) => round(r * 1.3, y, 4)));
-  // A plain figure on the top.
-  const FIG = "copper #6f7a5e"; s.skin(FIG, [[31, 0.9], [32, 0.7], [35, 0.6], [36.6, 0.75], [37.1, 0.3], [37.9, 0.35], [38.2, 0.1]].map(([y, r]) => round(r, y, 8))); s.bar(FIG, [0.55, 36.4, 0], [0.75, 39.8, 0], 0.32);
+  for (let y = 7; y < 31; y += 1.5) { let i = 0; while (pylon[i + 1][0] < y) i++; const [p, q] = [pylon[i], pylon[i + 1]], r = (p[1] + ((q[1] - p[1]) * (y - p[0])) / (q[0] - p[0])) * 1.3 + 0.012; s.skin("stone #bfb6a5", [round(r, y, 4), round(r, y + 0.07, 4)]); }
+  s.skin("stone #cdc4b3", [round(2.05, 30.7, 4), round(2.05, 31.2, 4)], { base: true });
+  figure(s, "copper #6f7a5e", 31.2, 8.6, 18);
   return s;
 }
 
@@ -141,12 +166,12 @@ function stadium() {
 
 const CREDIT = "Drawn in code by site/scripts/art/cotonou.mjs. The place and outline are from OpenStreetMap.", list = {
   cathedral: [cathedral, "w443576927", "Notre-Dame de Miséricorde", "6.356368, 2.439196", `${CREDIT} No height is published. The bell tower of about 34 m, the nave of about 13 m, the windows and the colors are estimated from ${photo("Cathédrale Notre-Dame-de-Miséricorde de Cotonou, Bénin 07.jpg")}, ${photo("... 08.jpg")} and ${photo("... 15.jpg")} by Rachad sanoussi and ${photo("Cathédrale Notre-Dame de Cotonou.jpg")} by Saliousoft, all CC BY-SA 4.0 on Wikimedia Commons. The tower's exact spot beside the nave is estimated too.`],
-  amazon: [amazon, "n10769040405", "Amazon Monument", "6.34895, 2.40755", `${CREDIT} The statue is 30 m tall without its plinth, as the government says at https://www.gouv.bj/monument/monument-amazone/. It is a plain figure on purpose, because recent sculptures can't be copied. The plinth of 3 m is estimated.`],
-  star: [star, "w520665863", "Étoile Rouge", "6.371454, 2.409818", `${CREDIT} No height is published. The pylon of about 31 m and the figure of about 9 m are worked out from the size of the round island in ${photo("Place de Etoile rouge.jpg")}, and the rest is estimated from ${photo("Étoile rouge à Cotonou.jpg")} and ${photo("Une vue de l'Étoile rouge à Cotonou.jpg")}, all on Wikimedia Commons. The figure is plain on purpose.`],
+  amazon: [amazon, "n10769040405", "Amazon Monument", "6.34895, 2.40755", `${CREDIT} The statue is 30 m tall without its plinth, as the government says at https://www.gouv.bj/monument/monument-amazone/. It is a plain figure on purpose, because recent sculptures can't be copied. The paved square around it is from OpenStreetMap, and the plinth of 3 m, the steps and the lamps are estimated.`, undefined, true],
+  star: [star, "w520665863", "Étoile Rouge", "6.371454, 2.409818", `${CREDIT} No height is published. The pylon of about 31 m and the figure of about 9 m are worked out from the size of the round island in ${photo("Place de Etoile rouge.jpg")}, and the rest, with the round plaza, is estimated from ${photo("Étoile rouge à Cotonou.jpg")} and ${photo("Une vue de l'Étoile rouge à Cotonou.jpg")}, all on Wikimedia Commons. The figure is plain on purpose, and keeps the overall height but not the pose.`, undefined, true],
   congress: [congress, "r11289109", "Palais des Congrès", "6.348202, 2.404802", `${CREDIT} No height is published. The halls of about 13 to 15 m and the front are estimated from ${photo("Palais Des Congres De Cotonou.jpg")}, ${photo("Palais des congrès Cotonou.jpg")} and ${photo("Palais des congrès de Cotonou Bénin 01.jpg")} on Wikimedia Commons, and kept simple on purpose.`, "r11289105,r11289106,r11289107,r11289108"],
   stadium: [stadium, "w1301709209", "Stade de l'Amitié", "6.38606, 2.37947", `${CREDIT} The map has the running track, and not the stands around it, so their width (kept inside the houses around them), the main stand on the west side, the heights and the floodlights are estimated from ${photo("Vue de face du stade Général Mathieu KéréKou à cotonou au Bénin.jpg")} and ${photo("Stade de l'amitié de Cotonou.jpg")} on Wikimedia Commons.`],
 };
-for (const [file, [draw, id, name, at, notes, replaces]] of Object.entries(list)) {
+for (const [file, [draw, id, name, at, notes, replaces, open]] of Object.entries(list)) {
   const s = draw(), path = join(out, `${file}.glb`); writeFileSync(path, glb(s));
-  console.log(["npm", "run", "landmark", "--", "places/bj/cotonou", path, "--building", id, "--name", name, "--by", "Akotch", "--source", "https://www.openstreetmap.org/copyright", "--license", "ODbL-1.0", "--at", at, "--notes", notes, ...(replaces ? ["--replaces", replaces] : [])].map((a) => (/^[\w./:-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`)).join(" "));
+  console.log(["npm", "run", "landmark", "--", "places/bj/cotonou", path, "--building", id, "--name", name, "--by", "Akotch", "--source", "https://www.openstreetmap.org/copyright", "--license", "ODbL-1.0", "--at", at, "--notes", notes, ...(replaces ? ["--replaces", replaces] : []), ...(open ? ["--open"] : [])].map((a) => (/^[\w./:-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`)).join(" "));
 }
