@@ -8,3 +8,7 @@
 - **One landmark can be five relations.** OpenStreetMap draws the Palais des Congrès as one outline, three halls and a front, so its model replaces all of them.
 - **A stadium's outline can be its whole compound.** That made a bowl 350 m wide. The running track showed where the real one stands. `npm run new` draws that bowl again, so run the stadium's `npm run landmark` command after every rebuild. `site/scripts/art/cotonou.mjs` prints it.
 - **The modern Ganhi Market isn't on the map yet.** The plots there are from 2016 photos. Once someone draws the new market on OpenStreetMap, it would make a good landmark.
+- **The builder draws no runways.** The airfield is five models that meet, because one model reaches at most 500 m from its spot.
+- **`access` adds the private roads** of the port, the airport and the hospitals: about 360 more pieces of street.
+- **A tag can be wrong.** Erevan has eight floors on the map and one tall floor in photos.
+- **After every `npm run new`,** run all the commands that `site/scripts/art/cotonou.mjs` prints.

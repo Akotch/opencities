@@ -106,15 +106,16 @@
     "floors": 17,
     "guessed": 44182,
     "sections": 46,
-    "bridges": 40,
-    "trees": 2888,
+    "bridges": 43,
+    "trees": 2865,
     "mappedTrees": 1356,
     "joined": 100351,
-    "blocks": 44840
+    "blocks": 44731
   },
   "relief": 9,
   "built": "2026-12-27",
   "added": "2026-12-27",
+  "access": true,
   "view": {
     "at": [
       6.349,
@@ -193,6 +194,9 @@
       }
     }
   ],
+  "private": [
+    "w410798015"
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
@@ -217,9 +221,12 @@
       "license": "ODbL-1.0",
       "url": "https://www.openstreetmap.org/copyright",
       "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
     }
-  ],
-  "private": [
-    "w410798015"
   ]
 }

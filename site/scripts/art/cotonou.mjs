@@ -2,7 +2,7 @@
 // The recent monuments are plain on purpose: Benin's copyright law has no exception for works in public places. See places/bj/cotonou/LESSONS.md.
 // Run with: node site/scripts/art/cotonou.mjs OUT_FOLDER
 // Then put each on the map with npm run landmark. The commands are printed.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ShapeUtils, Vector2 } from "three";
 import { cross, dot, glb, round, shape, sub } from "./tools.mjs";
@@ -164,14 +164,130 @@ function stadium() {
   return s;
 }
 
+/** Outlines from OpenStreetMap, as [lat, lon], turned into [east, north] in meters around a spot. */
+const MAP = JSON.parse(readFileSync(new URL("cotonou-outlines.json", import.meta.url), "utf8"));
+const from = (lat, lon) => { const k = 111320 * cos((lat * PI) / 180); return (line) => line.map(([a, b]) => [(b - lon) * k, (a - lat) * 111320]); };
+const ringOf = (line) => { const l = line.length > 1 && Math.hypot(line[0][0] - line.at(-1)[0], line[0][1] - line.at(-1)[1]) < 0.3 ? line.slice(0, -1) : line; return ShapeUtils.area(l.map(([x, n]) => new Vector2(x, n))) > 0 ? l : [...l].reverse(); };
+const at3 = ([x, n], y) => [x, y, -n];
+/** Walls and a flat top over an outline of any shape. */
+function block(s, wall, top, line, y0, y1, under = false) {
+  const l = ringOf(line), flat = ShapeUtils.triangulateShape(l.map(([x, n]) => new Vector2(x, n)), []);
+  if (wall) l.forEach((a, i) => { const b = l[(i + 1) % l.length]; s.quad(wall, at3(a, y0), at3(b, y0), at3(b, y1), at3(a, y1)); });
+  for (const t of flat) { face(s, top, t.map((i) => at3(l[i], y1)), [0, 1, 0]); if (under) face(s, top, t.map((i) => at3(l[i], y0)), [0, -1, 0]); }
+}
+/** The outline moved in by `d` meters, for corners that are close to square. */
+const inset = (line, d) => { const l = ringOf(line), n = l.length; return l.map((p, i) => { const a = l[(i + n - 1) % n], b = l[(i + 1) % n], u = [p[0] - a[0], p[1] - a[1]], v = [b[0] - p[0], b[1] - p[1]], lu = Math.hypot(...u), lv = Math.hypot(...v), n1 = [-u[1] / lu, u[0] / lu], n2 = [-v[1] / lv, v[0] / lv], k = 1 + n1[0] * n2[0] + n1[1] * n2[1]; return k < 0.35 ? [p[0] + n1[0] * d, p[1] + n1[1] * d] : [p[0] + ((n1[0] + n2[0]) * d) / k, p[1] + ((n1[1] + n2[1]) * d) / k]; }); };
+/** Openings along every wall of an outline, `step` apart. */
+function openings(s, m, line, y0, y1, step, wide, off = 0.06, least = 3) {
+  const l = ringOf(line); l.forEach((a, i) => { const b = l[(i + 1) % l.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor((len - 0.8) / step); if (len < least || n < 1) return; const u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], o = [u[1] * off, -u[0] * off]; for (let k = 0; k < n; k++) { const c = len / 2 + (k - (n - 1) / 2) * step, P = (t, y) => at3([a[0] + u[0] * t + o[0], a[1] + u[1] * t + o[1]], y); s.quad(m, P(c - wide / 2, y0), P(c + wide / 2, y0), P(c + wide / 2, y1), P(c - wide / 2, y1)); } });
+}
+/** A flat strip along a line, for a runway or taxiway. */
+const strip = (s, m, line, wide, y) => { for (let i = 0; i + 1 < line.length; i++) { const [a, b] = [line[i], line[i + 1]], len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 0.2) continue; const u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], o = [(-u[1] * wide) / 2, (u[0] * wide) / 2], e = i + 2 < line.length ? wide * 0.12 : 0; face(s, m, [at3([a[0] + o[0], a[1] + o[1]], y), at3([a[0] - o[0], a[1] - o[1]], y), at3([b[0] - o[0] + u[0] * e, b[1] - o[1] + u[1] * e], y), at3([b[0] + o[0] + u[0] * e, b[1] + o[1] + u[1] * e], y)], [0, 1, 0]); } };
+
+/** The ten office buildings of the ministries, each with a ground floor and five more, and the lower building with the car park. */
+function ministries() {
+  const s = shape(), STONE = "ashlar #d3cdc0", ROOF = "stone #c3bdb0", GLASS = "glass #35525a", DARK = "stone #6f675c", p = from(6.351138, 2.404572), F = 3.75, G = 4.2;
+  const all = MAP.ministry.map(p); block(s, null, "stone #6f8f50", p(MAP.campus[0]), 0, 0.12); for (const n of [36.7, -36.7]) s.box("stone #cfc8b9", 11, -n, 178, 80, 0, 0.2);
+  for (const l of all) {
+    block(s, GLASS, DARK, inset(l, 1.6), 0, G + 5 * F);
+    for (let i = 0; i < 5; i++) block(s, STONE, STONE, inset(l, i % 2 ? 0.5 : 0), G + i * F - 0.4, G + i * F + 1.35, true);
+    openings(s, "metal #4b5557", inset(l, 1.6), 0.2, G - 0.6, 3, 0.35, 0.05);
+  }
+  // A thick flat roof runs over each row, across the gaps between its buildings.
+  for (const south of [true, false]) { const row = all.filter((l) => l[0][1] < 0 === south).flat(), x = row.map((q) => q[0]), n = row.map((q) => q[1]), [w, e, a, b] = [min(...x) - 1.5, max(...x) + 1.5, min(...n), max(...n)], T = G + 5 * F; const edge = south ? [a - 2.5, a + 17] : [b - 17, b + 2.5]; block(s, STONE, ROOF, [[w, edge[0]], [e, edge[0]], [e, edge[1]], [w, edge[1]]], T, T + 1.9, true); for (const l of all.filter((l) => l[0][1] < 0 === south)) block(s, STONE, ROOF, inset(l, 0.8), T, T + 1.2, true); }
+  const car = p(MAP.parking[0]); block(s, "concrete #a49b8d", ROOF, inset(car, 1), 0, 15); block(s, "metal #dfe0dc", "metal #e4e4df", inset(car, -1.2), 15.2, 15.9, true); for (let i = 0; i < 4; i++) block(s, STONE, STONE, car, i * 3.7 + (i ? -0.3 : 0), i * 3.7 + 1.1, true); openings(s, GLASS, inset(car, 1), 12.3, 14.4, 3.4, 2.9);
+  return s;
+}
+
+/** Erevan: a long, low shop with orange walls, a paved car park and a round sign on a pole, without any brand's name. */
+function erevan() {
+  const s = shape(), ORANGE = "plaster #b9472b", DEEP = "plaster #9d3a24", GLASS = "glass #37484a", l = from(6.348944, 2.386937)(MAP.erevan[0]);
+  block(s, ORANGE, "roof #b7b3ab", l, 0, 8.6); block(s, DEEP, "roof #a7a39b", inset(l, 0.9), 8.4, 8.75);
+  openings(s, GLASS, l, 0.5, 4.6, 5.2, 3.6, 0.07, 12); openings(s, DEEP, l, 7.7, 8.1, 5.2, 5.1, 0.05, 12);
+  const south = min(...l.map((q) => q[1])); for (let i = 0; i < 9; i++) s.box("glass #3c5458", 12 + i * 2.4, -(south - 0.9), 2.2, 1.8, 0, 4.4); s.box(ORANGE, 21.6, -(south - 1.6), 25, 3.6, 4.4, 5.6);
+  s.skin("metal #575d5f", [round(0.45, 0, 12, -45, -(south - 24)), round(0.45, 11, 12, -45, -(south - 24))]); s.skin("paint #e9e8e2", [round(2.6, 11, 28, -45, -(south - 24)), round(2.8, 14.4, 28, -45, -(south - 24))], { base: true });
+  return s;
+}
+
+/** The airport's runway, taxiways and apron as OpenStreetMap draws them. A model reaches at most 500 m, so the field is cut into pieces that meet. */
+const TAR = "stone #5b5a5b", PAVE = "stone #6d6a66", WHITE = "paint #e8e6df", YELLOW = "paint #d6b23c";
+/** The parts of a line that lie between `d0` and `d1` meters along it. */
+const cutLine = (line, d0, d1) => { const out = []; let d = 0; for (let i = 0; i + 1 < line.length; i++) { const [a, b] = [line[i], line[i + 1]], len = Math.hypot(b[0] - a[0], b[1] - a[1]), t0 = max(0, (d0 - d) / len), t1 = min(1, (d1 - d) / len); if (t1 > t0) { const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; if (!out.length) out.push(at(t0)); out.push(at(t1)); } d += len; } return out; };
+const RUN = (() => { const r = MAP.runway[0], p = from(...r[0]), [[x0, n0], [x1, n1]] = [p([r[0]])[0], p([r.at(-1)])[0]]; return { len: Math.hypot(x1 - x0, n1 - n0) }; })();
+/** The middle of a piece of the runway, from `t` 0 to 1 along it. */
+const spotOn = (t) => { const r = MAP.runway[0]; return [r[0][0] + (r.at(-1)[0] - r[0][0]) * t, r[0][1] + (r.at(-1)[1] - r[0][1]) * t].map((v) => +v.toFixed(6)); };
+const runway = (piece) => () => {
+  const s = shape(), spot = spotOn((piece + 0.5) / 3), p = from(...spot), r = p(MAP.runway[0]), [a, b] = [r[0], r.at(-1)], len = RUN.len, u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], o = [-u[1], u[0]], lo = (piece * len) / 3, hi = ((piece + 1) * len) / 3;
+  const on = (d, side) => [a[0] + u[0] * d + o[0] * side, a[1] + u[1] * d + o[1] * side], line = (d0, d1, side, wide) => { const [x, y] = [max(lo, d0), min(hi, d1)]; if (y > x) strip(s, WHITE, [on(x, side), on(y, side)], wide, 0.42); };
+  strip(s, TAR, [on(lo, 0), on(hi, 0)], 45, 0.32); for (const side of [-21.6, 21.6]) line(0, len, side, 0.9); for (let d = 90; d + 30 < len - 90; d += 50) line(d, d + 30, 0, 0.9);
+  for (const end of [0, 1]) { const both = (d0, d1, side, wide) => (end ? line(len - d1, len - d0, side, wide) : line(d0, d1, side, wide)); for (let i = 0; i < 6; i++) for (const side of [-1, 1]) both(6, 36, side * (2.6 + i * 3.4), 1.8); for (const side of [-9, 9]) both(400, 445, side, 7); }
+  for (const i of piece === 0 ? [7, 8] : piece === 2 ? [6, 9] : []) { const l = p(MAP.taxi[i]); strip(s, PAVE, l, 20, 0.26); strip(s, YELLOW, l, 0.5, 0.36); }
+  return s;
+};
+const FIELD = [6.35352, 2.38311];
+function apron() {
+  const s = shape(), p = from(...FIELD), near = (l) => l.every(([x, n]) => Math.abs(x) < 480 && Math.abs(n) < 480);
+  for (const l of MAP.apron) block(s, null, PAVE, p(l), 0, 0.22);
+  for (const i of [0, 1, 2, 3, 4, 5]) { const l = p(MAP.taxi[i]); if (!near(l)) continue; strip(s, PAVE, l, 20, 0.26); strip(s, YELLOW, l, 0.5, 0.36); }
+  return s;
+}
+function terminal() {
+  const s = shape(), WALL = "plaster #d0a284", ROOF = "roof #b9b4aa", GLASS = "glass #37454b", p = from(6.35317, 2.384837);
+  MAP.terminal.forEach((l, i) => { const h = [9.5, 6.5, 7.5, 8, 9][i], q = p(l); block(s, WALL, ROOF, q, 0, h); openings(s, GLASS, q, 0.6, 4.4, 4.6, 3.7, 0.07, 5); if (h > 7) openings(s, GLASS, q, 5.3, 6.9, 4.6, 3.7, 0.07, 5); block(s, "plaster #bb8b6d", ROOF, inset(q, -0.35), h, h + 0.7, true); });
+  for (const l of MAP.roof) { const q = p(l), [c, d] = [q[1], q.at(-2)]; block(s, "metal #d9d6cf", "metal #cfccc5", q, 5.4, 5.9, true); for (let i = 0; i <= 8; i++) { const x = c[0] + ((d[0] - c[0]) * i) / 8, n = c[1] + ((d[1] - c[1]) * i) / 8; s.skin("metal #8e9291", [round(0.22, 0, 10, x, -n), round(0.22, 5.4, 10, x, -n)]); } }
+  for (const l of MAP.hangar) block(s, "metal #c3c5c2", "roof #a9aba8", p(l), 0, 11);
+  return s;
+}
+
+/** The central bank's tower: pale stone piers with gold glass between them. */
+function bank() {
+  const s = shape(), STONE = "ashlar #ddd3bd", GOLD = "glass #b08a3a", DARK = "glass #6b5526", l = from(6.353473, 2.426703)(MAP.tower[0]), H = 62.4;
+  block(s, STONE, "concrete #bdb5a4", l, 0, H); block(s, STONE, "concrete #aaa292", inset(l, 2.4), H, 64);
+  // The wide middle of each face, floor by floor, and a narrow row of windows on both sides.
+  const x = l.map((q) => q[0]), n = l.map((q) => q[1]), E = max(...x), W2 = min(...x), N = max(...n), S = min(...n);
+  for (const [ax, sign] of [["x", 1], ["x", -1], ["n", 1], ["n", -1]]) {
+    const edge = ax === "x" ? (sign > 0 ? E : W2) : sign > 0 ? N : S, mid = ax === "x" ? (N + S) / 2 : (E + W2) / 2, put = (m, c, w, y0, y1, out) => (ax === "x" ? s.box(m, edge + sign * (out / 2 - 0.05), -(mid + c), out, w, y0, y1) : s.box(m, mid + c, -(edge + sign * (out / 2 - 0.05)), w, out, y0, y1));
+    for (let f = 0; f < 15; f++) { const y = 5 + f * 3.78; for (let i = -2; i <= 2; i++) put(GOLD, i * 1.7, 1.45, y, y + 3.2, 0.3); for (const c of [-7, 7]) put(DARK, c, 1.3, y + 0.5, y + 2.8, 0.3); }
+    for (const c of [-9, -5.2, 5.2, 9]) put(STONE, c, 1.5, 0, H + 0.6, 0.7);
+  }
+  s.bar("metal #8d8f8e", [2, 64, 0], [2, 70, 0], 0.18);
+  return s;
+}
+
+/** The church of Saint Michel: a pink front, a high nave between low aisles, and wide arms at the far end. */
+function saintMichel() {
+  const s = shape(), PINK = "plaster #d9bdc8", MINT = "plaster #cbd0bb", ROOF = "roof #a3906f", LOW = "roof #a79a80", DARK = "glass #3a4143", WHITE = "paint #ecebe6", F = [22, -25.5], d = [-0.61, 0.79], v = [-0.79, -0.61];
+  const P = (a, b, y) => [F[0] + d[0] * a + v[0] * b, y, -(F[1] + d[1] * a + v[1] * b)], dir = (a, b) => [d[0] * a + v[0] * b, 0, -(d[1] * a + v[1] * b)];
+  /** A hall under a ridged roof, from `a0` to `a1` along the nave and `b0` to `b1` across it. */
+  const hall = (a0, a1, b0, b1, eave, ridge, along, wall, roof, front = wall) => {
+    const m = along ? (b0 + b1) / 2 : (a0 + a1) / 2, e = 0.6;
+    for (const [c, t, way] of [[b0, "b", -1], [b1, "b", 1]]) face(s, wall, [P(a0, c, 0), P(a1, c, 0), P(a1, c, eave), P(a0, c, eave)], dir(0, way)), void t; face(s, front, [P(a0, b0, 0), P(a0, b1, 0), P(a0, b1, eave), P(a0, b0, eave)], dir(-1, 0)); face(s, wall, [P(a1, b0, 0), P(a1, b1, 0), P(a1, b1, eave), P(a1, b0, eave)], dir(1, 0));
+    if (along) { face(s, front, [P(a0, b0, eave), P(a0, b1, eave), P(a0, m, ridge)], dir(-1, 0)); face(s, wall, [P(a1, b0, eave), P(a1, b1, eave), P(a1, m, ridge)], dir(1, 0)); for (const c of [b0 - e, b1 + e]) for (const up of [1, -1]) face(s, roof, [P(a0 - e, c, eave - 0.1), P(a1 + e, c, eave - 0.1), P(a1 + e, m, ridge + 0.15), P(a0 - e, m, ridge + 0.15)], [0, up, 0]); }
+    else { for (const c of [a0 - e, a1 + e]) for (const up of [1, -1]) face(s, roof, [P(c, b0 - e, eave - 0.1), P(c, b1 + e, eave - 0.1), P(m, b1 - 5, ridge), P(m, b0 + 5, ridge)], [0, up, 0]); for (const [c, i] of [[b0 - e, b0 + 5], [b1 + e, b1 - 5]]) face(s, roof, [P(a0 - e, c, eave - 0.1), P(a1 + e, c, eave - 0.1), P(m, i, ridge)], [0, 1, 0]); }
+  };
+  hall(0, 30, -10.5, 10.5, 5, 6.4, true, MINT, LOW, PINK); hall(-0.05, 44, -6.6, 6.6, 9.6, 13, true, MINT, ROOF, PINK); hall(29, 44, -30, 29, 8.6, 12, false, MINT, ROOF); hall(44, 52, -8, 8, 7.6, 10.5, true, MINT, ROOF);
+  const panel = (m, b, w, y0, y1) => face(s, m, [P(-0.14, b - w / 2, y0), P(-0.14, b + w / 2, y0), P(-0.14, b + w / 2, y1), P(-0.14, b - w / 2, y1)], dir(-1, 0));
+  panel(WHITE, 0, 0.6, 8.4, 11.6); panel(WHITE, 0, 2, 10.3, 10.9); for (const b of [-8, -5, -1.6, 1.6, 5, 8]) panel(DARK, b, 2.2, 0, 2.9); for (const b of [-3, -2.4, 2.4, 3]) panel("paint #b56a86", b, 0.35, 5.4, 7.4);
+  face(s, DARK, Array.from({ length: 20 }, (_, i) => P(-0.16, 0.95 * cos((i / 10) * PI), 6.5 + 0.95 * sin((i / 10) * PI))), dir(-1, 0)); { const c = [[-3.4, -4.8], [-3.4, 4.8], [0, 4.8], [0, -4.8]]; for (const y of [3.3, 3.6]) face(s, "concrete #c9c4b8", c.map(([a, b]) => P(a, b, y)), [0, y > 3.4 ? 1 : -1, 0]); face(s, "concrete #c9c4b8", [P(-3.4, -4.8, 3.3), P(-3.4, 4.8, 3.3), P(-3.4, 4.8, 3.6), P(-3.4, -4.8, 3.6)], dir(-1, 0)); for (const b of [-4.4, 4.4]) s.bar(PINK, P(-3.1, b, 0), P(-3.1, b, 3.3), 0.4); }
+  for (const f of [1, -1]) for (let i = 0; i < 5; i++) { const b = f * (13.4 + i * 3.4), r = 1.25, ring = Array.from({ length: 13 }, (_, k) => P(28.9, b + r * cos((k / 12) * PI), 2 + r * sin((k / 12) * PI))); face(s, DARK, [P(28.9, b - r, 0.8), P(28.9, b + r, 0.8), ...ring], dir(-1, 0)); }
+  return s;
+}
+
 const CREDIT = "Drawn in code by site/scripts/art/cotonou.mjs. The place and outline are from OpenStreetMap.", list = {
   cathedral: [cathedral, "w443576927", "Notre-Dame de Miséricorde", "6.356368, 2.439196", `${CREDIT} No height is published. The bell tower of about 34 m, the nave of about 13 m, the windows and the colors are estimated from ${photo("Cathédrale Notre-Dame-de-Miséricorde de Cotonou, Bénin 07.jpg")}, ${photo("... 08.jpg")} and ${photo("... 15.jpg")} by Rachad sanoussi and ${photo("Cathédrale Notre-Dame de Cotonou.jpg")} by Saliousoft, all CC BY-SA 4.0 on Wikimedia Commons. The tower's exact spot beside the nave is estimated too.`],
   amazon: [amazon, "n10769040405", "Amazon Monument", "6.34895, 2.40755", `${CREDIT} The statue is 30 m tall without its plinth, as the government says at https://www.gouv.bj/monument/monument-amazone/. It is a plain figure on purpose, because recent sculptures can't be copied. The paved square around it is from OpenStreetMap, and the plinth of 3 m, the steps and the lamps are estimated.`, undefined, true],
   star: [star, "w520665863", "Étoile Rouge", "6.371454, 2.409818", `${CREDIT} No height is published. The pylon of about 31 m and the figure of about 9 m are worked out from the size of the round island in ${photo("Place de Etoile rouge.jpg")}, and the rest, with the round plaza, is estimated from ${photo("Étoile rouge à Cotonou.jpg")} and ${photo("Une vue de l'Étoile rouge à Cotonou.jpg")}, all on Wikimedia Commons. The figure is plain on purpose, and keeps the overall height but not the pose.`, undefined, true],
   congress: [congress, "r11289109", "Palais des Congrès", "6.348202, 2.404802", `${CREDIT} No height is published. The halls of about 13 to 15 m and the front are estimated from ${photo("Palais Des Congres De Cotonou.jpg")}, ${photo("Palais des congrès Cotonou.jpg")} and ${photo("Palais des congrès de Cotonou Bénin 01.jpg")} on Wikimedia Commons, and kept simple on purpose.`, "r11289105,r11289106,r11289107,r11289108"],
   stadium: [stadium, "w1301709209", "Stade de l'Amitié", "6.38606, 2.37947", `${CREDIT} The map has the running track, and not the stands around it, so their width (kept inside the houses around them), the main stand on the west side, the heights and the floodlights are estimated from ${photo("Vue de face du stade Général Mathieu KéréKou à cotonou au Bénin.jpg")} and ${photo("Stade de l'amitié de Cotonou.jpg")} on Wikimedia Commons.`],
+  ministries: [ministries, "w1475569326", "Cité Ministérielle", "6.351138, 2.404572", `${CREDIT} The government gives ten buildings with a ground floor and five more, at https://www.gouv.bj/article/2851/. About 25 m is estimated from that. Colors, roof and lawns were checked in ${photo("Tour cycliste du Bénin 2026 - Grand prix de Cotonou 90.jpg")} on Wikimedia Commons and the government's video at https://www.youtube.com/watch?v=em2SQpe10Rw. Kept simple on purpose.`, "w1475569327,w1475569328,w1475569329,w1475569330,w1475569331,w1475569332,w1475569333,w1475569334,w1475569335,w1475569336", false, true],
+  erevan: [erevan, "w81766299", "Erevan", "6.348944, 2.386937", `${CREDIT} The map says eight floors, but photos show one tall floor, so about 9 m is estimated from ${photo("Centre commercial Erevan de Cotonou 01.jpg")} and ${photo("Centre commercial Erevan de Cotonou 06.jpg")} on Wikimedia Commons. The sign is left blank.`],
+  airport: [terminal, "w273487965", "Cotonou Airport", "6.35317, 2.384837", `${CREDIT} No height is published, so all are estimated. The walls are from ${photo("Façade principale de l'aéroport international de Cotonou.jpg")} on Wikimedia Commons.`, "w1188157148,w1188158768,w1188158769,w771780936,w418135815,w418139766,w418139778", true, true],
+  apron: [apron, "w273487959", "Cotonou Airport apron", FIELD.join(", "), `${CREDIT} The width of the taxiways is estimated.`, undefined, true, true],
+  ...Object.fromEntries([["east", "w31820848"], ["middle", "w1188151234"], ["west", "w1188151254"]].map(([side, id], i) => [`runway-${side}`, [runway(i), id, `Cotonou Airport runway, ${side}`, spotOn((i + 0.5) / 3).join(", "), `${CREDIT} It is 45 m wide on the map. The markings are estimated.`, undefined, true, true]])),
+  bank: [bank, "w822608986", "BCEAO Tower", "6.353473, 2.426703", `${CREDIT} It is 64 m tall and has 16 floors, as the Skyscraper Center says. The front is estimated from ${photo("BCEAO tower Cotonou, Benin.jpg")} on Wikimedia Commons, and kept simple on purpose.`],
+  michel: [saintMichel, "w418393458", "Saint Michel Church", "6.366567, 2.427923", `${CREDIT} No height is published. About 13 m, the roofs and the colors are estimated from ${photo("Église Saint Michel Gbeto de Cotonou, Benin 01.jpg")} and ${photo("Église Saint Michel Gbeto de Cotonou, Benin 03.jpg")} on Wikimedia Commons.`],
 };
-for (const [file, [draw, id, name, at, notes, replaces, open]] of Object.entries(list)) {
+for (const [file, [draw, id, name, at, notes, replaces, open, hollow]] of Object.entries(list)) {
   const s = draw(), path = join(out, `${file}.glb`); writeFileSync(path, glb(s));
-  console.log(["npm", "run", "landmark", "--", "places/bj/cotonou", path, "--building", id, "--name", name, "--by", "Akotch", "--source", "https://www.openstreetmap.org/copyright", "--license", "ODbL-1.0", "--at", at, "--notes", notes, ...(replaces ? ["--replaces", replaces] : []), ...(open ? ["--open"] : [])].map((a) => (/^[\w./:-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`)).join(" "));
+  console.log(["npm", "run", "landmark", "--", "places/bj/cotonou", path, "--building", id, "--name", name, "--by", "Akotch", "--source", "https://www.openstreetmap.org/copyright", "--license", "ODbL-1.0", "--at", at, "--notes", notes, ...(replaces ? ["--replaces", replaces] : []), ...(open ? ["--open"] : []), ...(hollow ? ["--hollow"] : [])].map((a) => (/^[\w./:-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`)).join(" "));
 }

@@ -10,7 +10,7 @@
 "w272739399":{"name":"Palais de la Marina","use":"government","website":"https://presidence.bj/","wikidata":"Q106195578"},
 "w272739402":{"name":"Magasin 1"},
 "w272739405":{"name":"Magasin 2"},
-"w273487965":{"name":"Terminal"},
+"w273487965":{"name":"Cotonou Airport"},
 "w320208809":{"name":"CEG MARTIN LUTHER KING","use":"school"},
 "w361292644":{"name":"Mosquée Zongo Cotonou","use":"place_of_worship","wikidata":"Q66486534"},
 "w361292645":{"name":"Gare centrale de Cotonou"},
@@ -51,7 +51,7 @@
 "w418201969":{"name":"127"},
 "w418220135":{"name":"Tribunal de Première Instance","use":"courthouse"},
 "w418220141":{"name":"Cour d'Appel","use":"courthouse"},
-"w418393458":{"name":"Eglise Saint Michel Gbéto de Cotonou","use":"place_of_worship"},
+"w418393458":{"name":"Saint Michel Church","use":"place_of_worship"},
 "w418404920":{"name":"OFFICE DES POSTES TELECOMMUNICATIONS PTT St michel","height":4},
 "w418604218":{"name":"Agence Nationale Pour la Transfusion Sanguine"},
 "w418619833":{"name":"Consultation Major"},
@@ -134,5 +134,12 @@
 "r7275936":{"name":"Le Citoyen (IPC) - Location"},
 "r11289109":{"name":"Palais des Congrès","use":"conference_centre"},
 "n10769040405":{"name":"Amazon Monument"},
-"w1301709209":{"name":"Stade de l'Amitié"}
+"w1301709209":{"name":"Stade de l'Amitié"},
+"w1475569326":{"name":"Cité Ministérielle"},
+"w81766299":{"name":"Erevan"},
+"w273487959":{"name":"Cotonou Airport apron"},
+"w31820848":{"name":"Cotonou Airport runway, east"},
+"w1188151234":{"name":"Cotonou Airport runway, middle"},
+"w1188151254":{"name":"Cotonou Airport runway, west"},
+"w822608986":{"name":"BCEAO Tower"}
 }
