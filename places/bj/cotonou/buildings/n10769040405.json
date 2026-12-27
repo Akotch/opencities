@@ -1,0 +1,9 @@
+{
+  "id": "n10769040405",
+  "name": "Amazon Monument",
+  "by": "Akotch",
+  "facts": {
+    "height": { "value": 30, "source": "https://www.gouv.bj/monument/monument-amazone/", "checked": "2026-12-27" }
+  },
+  "notes": "The source gives the statue's height without its plinth."
+}

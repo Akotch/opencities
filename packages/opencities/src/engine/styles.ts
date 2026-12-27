@@ -119,4 +119,6 @@ export const STYLES: Record<string, Look> = {
   "grand-canyon": { walls: ["#6b5644", "#8a7058", "#a8957b", "#7d5f4a", "#b8a78c", "#5f5043"], roofs: ["#7b7168", "#8f8375", "#6a625b"], ground: "#ab9674", road: "#6f6b66", green: "#6b754c", tiles: ["#6f6257", "#7d6a59", "#5f5a55"], wild: "#a88f6e", conifers: true, country: true, rock: "#b27a58", clear: 34_000 },
   // Deep red pressed brick, with buff brick, limestone and gray granite downtown, under silver and white flat roofs, and gray, brown and slate shingles on the houses.
   "st-louis": { walls: ["#8a4a3a", "#9c5a45", "#743f33", "#b89f84", "#b9b3a6", "#a3705a"], roofs: ["#b3b1ac", "#8f8e8b", "#cfccc5"], ground: "#a39d8f", road: "#67676a", green: "#5e7a45", tiles: ["#6b6765", "#7a695c", "#565a5e", "#7d5346"], wild: "#5b7443", glass: 0.3 },
+  // Cream, ochre and pale pink plaster and bare cement block, under gray and rust-stained metal sheets, on pale sand with palms and mango trees.
+  cotonou: { walls: ["#ddd2bc", "#cfc0a2", "#e6dfd0", "#c4b7a0", "#d3b79c", "#b9b5ab", "#d9c394"], roofs: ["#b3aea4", "#98948d", "#c5bfb2"], ground: "#b8a88a", road: "#68676a", green: "#587c42", tiles: ["#8f8c87", "#a39c92", "#8c6a55", "#9d7a62", "#7b7b7a"], wild: "#66794a", glass: 0.25 },
 };
